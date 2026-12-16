@@ -1,0 +1,276 @@
+/* ============================================================
+   POSTPARTUM CARE — TENAGA MEDIS PANEL STYLES
+   Header panel, dashboard konsultasi, jadwal, dan profil.
+   Komponen dasar panel memakai css/admin.css.
+   ============================================================ */
+
+/* ===== Header Panel Tenaga Medis ===== */
+.pro-app-header .header-container {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+}
+
+.pro-app-header .brand-logo {
+  justify-self: start;
+}
+
+.pro-app-header .logo-icon {
+  color: var(--color-raspberry-rose);
+}
+
+.pro-app-header .header-actions {
+  justify-self: end;
+}
+
+.pro-header-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 9px 22px;
+  border-radius: var(--radius-pill);
+  background: linear-gradient(135deg, var(--color-blush), var(--color-cherry-blossom));
+  color: var(--color-raspberry-rose);
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(196, 54, 112, 0.12);
+}
+
+.pro-header-chip i {
+  font-size: 13px;
+}
+
+/* ===== Identitas Tenaga Medis ===== */
+.pro-identity {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-top: 14px;
+}
+
+.pro-identity-spec {
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+/* ===== Dashboard Tenaga Medis ===== */
+.pro-dashboard-grid {
+  display: grid;
+  grid-template-columns: 1.1fr 0.9fr;
+  gap: 28px;
+  align-items: start;
+}
+
+/* ===== Filter Permintaan ===== */
+.pro-filter-select {
+  width: auto;
+  min-width: 180px;
+  max-width: 100%;
+  padding: 10px 14px;
+  font-size: 12.5px;
+}
+
+/* ===== Status Konsultasi ===== */
+.admin-status.waiting {
+  background-color: #FBF0D8;
+  color: #9A6B1F;
+}
+
+.admin-status.confirmed {
+  background-color: #E3F5E8;
+  color: #2E7D4F;
+}
+
+.admin-status.completed {
+  background-color: #E7EEF9;
+  color: #2D5B9A;
+}
+
+.admin-status.cancelled {
+  background-color: #FDECEA;
+  color: #B23A2A;
+}
+
+/* ===== Detail Permintaan ===== */
+.pro-request-detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin: 18px 0;
+}
+
+.pro-detail-item {
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background-color: #FFFCFB;
+}
+
+.pro-detail-item span {
+  display: block;
+  margin-bottom: 3px;
+  font-size: 10.5px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+  color: var(--color-text-muted);
+}
+
+.pro-detail-item strong {
+  display: block;
+  font-size: 13px;
+  color: var(--color-text-dark);
+  line-height: 1.45;
+}
+
+.pro-detail-notes {
+  padding: 14px 16px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background-color: #FFF7FA;
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--color-text-dark);
+}
+
+.pro-detail-notes p {
+  margin-top: 4px;
+  color: var(--color-text-muted);
+}
+
+.pro-request-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+/* ===== Ketersediaan Mingguan ===== */
+.pro-availability-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.pro-day-row {
+  display: grid;
+  grid-template-columns: 150px 1fr;
+  align-items: center;
+  gap: 14px;
+  padding: 12px 14px;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background-color: #FFFCFB;
+  transition: opacity 0.2s ease;
+}
+
+.pro-day-row.is-off {
+  opacity: 0.55;
+}
+
+.pro-day-head {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.pro-day-name {
+  font-size: 12.5px;
+  font-weight: 800;
+  color: var(--color-text-dark);
+}
+
+.pro-slots {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.pro-day-row.is-off .pro-slots {
+  pointer-events: none;
+}
+
+.pro-slot-chip {
+  padding: 7px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-pill);
+  background-color: var(--color-white);
+  font-family: var(--font-main);
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--color-text-dark);
+  cursor: pointer;
+  transition: all 0.2s ease;
+}
+
+.pro-slot-chip:hover {
+  background-color: var(--color-blush);
+}
+
+.pro-slot-chip.active {
+  border-color: var(--color-raspberry-rose);
+  background-color: var(--color-blush);
+  color: var(--color-raspberry-rose);
+}
+
+/* ===== Profil Tenaga Medis ===== */
+.pro-profile-card .admin-list-header {
+  align-items: center;
+}
+
+/* ===== Responsif ===== */
+@media (max-width: 1024px) {
+  .pro-dashboard-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 900px) {
+  .pro-app-header .header-container {
+    display: flex;
+    flex-wrap: wrap;
+    row-gap: 10px;
+  }
+
+  .pro-app-header .brand-logo {
+    order: 1;
+  }
+
+  .pro-app-header .header-actions {
+    order: 2;
+    margin-left: auto;
+  }
+
+  .pro-header-chip {
+    order: 3;
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 720px) {
+  .pro-day-row {
+    grid-template-columns: 1fr;
+    align-items: start;
+  }
+
+  .pro-request-detail-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .pro-filter-select {
+    width: 100%;
+  }
+
+  .pro-request-actions {
+    flex-direction: column-reverse;
+  }
+
+  .pro-request-actions .btn {
+    width: 100%;
+  }
+}
