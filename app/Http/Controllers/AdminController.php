@@ -10,6 +10,7 @@ use App\Models\Reminder;
 use App\Models\User;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 class AdminController extends Controller
 {
@@ -59,35 +60,6 @@ class AdminController extends Controller
         return response()->json($articles);
     }
 
-    public function storeArticle(Request $request): JsonResponse
-    {
-        $data = $this->validateArticle($request);
-        $article = Article::create($this->articleAttributes($data));
-
-        return response()->json($article->fresh()->toClientArray(), 201);
-    }
-
-    public function updateArticle(Request $request, Article $article): JsonResponse
-    {
-        $data = $this->validateArticle($request);
-        $attributes = $this->articleAttributes($data);
-
-        if (!array_key_exists('content', $data) || trim((string) $data['content']) === '') {
-            unset($attributes['content']);
-        }
-
-        $article->update($attributes);
-
-        return response()->json($article->fresh()->toClientArray());
-    }
-
-    public function destroyArticle(Article $article): JsonResponse
-    {
-        $article->delete();
-
-        return response()->json(['message' => 'Artikel berhasil dihapus.']);
-    }
-
     public function toggleArticleValidation(Article $article): JsonResponse
     {
         $article->is_validated = !$article->is_validated;
@@ -101,40 +73,54 @@ class AdminController extends Controller
         ]);
     }
 
-    private function validateArticle(Request $request): array
+    // ------------------------------------------------------------
+    // Mothers
+    // ------------------------------------------------------------
+    public function mothers(): JsonResponse
     {
-        return $request->validate([
-            'title' => ['required', 'string', 'max:200'],
-            'category' => ['required', 'in:Mental,Fisik,Laktasi,Nutrisi'],
-            'author' => ['required', 'string', 'max:120'],
-            'read_time' => ['nullable', 'string', 'max:30'],
-            'snippet' => ['required', 'string', 'max:1000'],
-            'content' => ['nullable', 'string'],
-            'status' => ['nullable', 'in:Tervalidasi,Draf'],
-            'is_validated' => ['nullable', 'boolean'],
-        ]);
+        $mothers = User::where('role', 'ibu')
+            ->orderBy('name')
+            ->orderBy('id')
+            ->get()
+            ->map(fn (User $user) => $user->toClientArray())
+            ->values();
+
+        return response()->json($mothers);
     }
 
-    private function articleAttributes(array $data): array
+    public function updateMother(Request $request, User $user): JsonResponse
     {
-        $category = $data['category'];
-        $isValidated = array_key_exists('status', $data) && $data['status'] !== null
-            ? $data['status'] === 'Tervalidasi'
-            : (bool) ($data['is_validated'] ?? true);
+        if ($user->role !== 'ibu') {
+            return response()->json([
+                'message' => 'Hanya data akun ibu yang dapat diperbarui dari menu ini.',
+            ], 403);
+        }
 
-        $snippet = trim($data['snippet']);
-        $content = trim((string) ($data['content'] ?? '')) ?: '<p>' . e($snippet) . '</p>';
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:100'],
+            'email' => ['required', 'email', 'max:150', Rule::unique('users', 'email')->ignore($user->id)],
+            'phone' => ['nullable', 'string', 'max:20'],
+            'birth_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'delivery_date' => ['nullable', 'date', 'before_or_equal:today'],
+            'phase_day' => ['nullable', 'integer', 'min:0', 'max:365'],
+            'bio' => ['nullable', 'string', 'max:160'],
+        ]);
 
-        return [
-            'title' => trim($data['title']),
-            'category' => $category,
-            'cat_label' => Article::CATEGORY_LABELS[$category] ?? $category,
-            'author' => trim($data['author']),
-            'read_time' => trim((string) ($data['read_time'] ?? '')) ?: '3 mnt baca',
-            'snippet' => $snippet,
-            'content' => $content,
-            'is_validated' => $isValidated,
-        ];
+        $user->name = trim($data['name']);
+        $user->email = strtolower(trim($data['email']));
+        $user->phone = trim((string) ($data['phone'] ?? '')) ?: null;
+        $user->birth_date = $data['birth_date'] ?? null;
+        $user->delivery_date = $data['delivery_date'] ?? null;
+        $user->phase_day = array_key_exists('phase_day', $data) && $data['phase_day'] !== null
+            ? (int) $data['phase_day']
+            : null;
+        $user->bio = trim((string) ($data['bio'] ?? '')) ?: null;
+        $user->save();
+
+        return response()->json([
+            'message' => 'Data ibu berhasil diperbarui.',
+            'user' => $user->fresh()->toClientArray(),
+        ]);
     }
 
     // ------------------------------------------------------------

@@ -78,6 +78,11 @@ class User extends Authenticatable
         return $this->hasMany(Consultation::class);
     }
 
+    public function articles(): HasMany
+    {
+        return $this->hasMany(Article::class);
+    }
+
     public function roleLabel(): string
     {
         return self::ROLE_LABELS[$this->role] ?? ucfirst((string) $this->role);

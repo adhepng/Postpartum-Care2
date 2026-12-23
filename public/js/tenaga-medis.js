@@ -10,9 +10,12 @@ const PRO_MONTHS_SHORT = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu'
 let proProfile = null;
 let proAvailability = [];
 let proConsultations = [];
+let proArticles = [];
 let proDraftAvatar = '';
 let activeProRequestId = null;
+let editingProArticleId = null;
 let proAvailabilitySaving = false;
+let proArticleSubmitting = false;
 
 // --- Helpers ---
 function formatProDate(value) {
@@ -250,6 +253,178 @@ function renderProConfirmedSessions() {
         </button>
       </div>
     </div>`).join('');
+}
+
+// --- Konten Edukasi ---
+function renderProArticles() {
+  const body = document.getElementById('pro-articles-body');
+  if (!body) return;
+
+  const query = (document.getElementById('pro-article-search')?.value || '').toLowerCase().trim();
+  const filtered = proArticles.filter(article => {
+    if (!query) return true;
+    return `${article.title} ${article.author} ${article.catLabel} ${article.snippet} ${article.status}`
+      .toLowerCase()
+      .includes(query);
+  });
+
+  if (filtered.length === 0) {
+    body.innerHTML = `<tr><td colspan="4" class="admin-empty">Belum ada artikel edukasi. Mulai dengan menulis artikel baru.</td></tr>`;
+    return;
+  }
+
+  body.innerHTML = filtered.map(article => {
+    const validated = article.status === 'Tervalidasi';
+    return `
+      <tr>
+        <td>
+          <span class="admin-cell-title">${escapeHtml(article.title)}</span>
+          <span class="admin-cell-sub">${escapeHtml(article.snippet)}</span>
+        </td>
+        <td><span class="admin-tag">${escapeHtml(article.catLabel || article.category)}</span></td>
+        <td>
+          <span class="admin-status ${validated ? 'ok' : 'draft'}">
+            <i class="fa-solid ${validated ? 'fa-circle-check' : 'fa-hourglass-half'}" aria-hidden="true"></i>
+            ${validated ? 'Tervalidasi' : 'Menunggu Verifikasi'}
+          </span>
+        </td>
+        <td>
+          <div class="admin-actions">
+            <button type="button" class="admin-icon-btn" title="Edit artikel" onclick="openProArticleForm(${article.id})">
+              <i class="fa-solid fa-pen" aria-hidden="true"></i>
+            </button>
+            <button type="button" class="admin-icon-btn danger" title="Hapus artikel" onclick="deleteProArticle(${article.id})">
+              <i class="fa-solid fa-trash" aria-hidden="true"></i>
+            </button>
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+function proArticleContentToText(html) {
+  const container = document.createElement('div');
+  container.innerHTML = html || '';
+  container.querySelectorAll('br').forEach(br => br.replaceWith('\n'));
+  container.querySelectorAll('p').forEach(p => p.append('\n\n'));
+  return (container.textContent || '').replace(/\n{3,}/g, '\n\n').trim();
+}
+
+function setProArticleSubmitting(submitting) {
+  proArticleSubmitting = submitting;
+  const button = document.getElementById('pro-article-submit');
+  if (!button) return;
+
+  button.disabled = submitting;
+  if (submitting) {
+    button.innerHTML = '<i class="fa-solid fa-spinner fa-spin" aria-hidden="true"></i> Menyimpan...';
+  } else {
+    button.innerHTML = `<i class="fa-solid fa-${button.dataset.mode === 'edit' ? 'floppy-disk' : 'paper-plane'}" aria-hidden="true"></i> ${button.dataset.label || 'Kirim untuk Verifikasi'}`;
+  }
+}
+
+function openProArticleForm(id) {
+  const article = (id !== undefined && id !== null)
+    ? proArticles.find(item => item.id === id)
+    : null;
+
+  editingProArticleId = article ? article.id : null;
+  document.getElementById('pro-article-modal-title').innerText = article ? 'Edit Artikel' : 'Tulis Artikel';
+  document.getElementById('pro-article-title').value = article?.title || '';
+  document.getElementById('pro-article-category').value = article?.category || 'Mental';
+  document.getElementById('pro-article-author').value = article?.author || proProfile?.name || getAuthUser()?.name || '';
+  document.getElementById('pro-article-read-time').value = article?.readTime || '3 mnt baca';
+  document.getElementById('pro-article-snippet').value = article?.snippet || '';
+  document.getElementById('pro-article-content').value = article ? proArticleContentToText(article.content) : '';
+
+  const button = document.getElementById('pro-article-submit');
+  button.disabled = false;
+  button.dataset.mode = article ? 'edit' : 'create';
+  button.dataset.label = article ? 'Simpan Perubahan' : 'Kirim untuk Verifikasi';
+  button.innerHTML = `<i class="fa-solid fa-${article ? 'floppy-disk' : 'paper-plane'}" aria-hidden="true"></i> ${button.dataset.label}`;
+
+  document.getElementById('pro-article-modal').classList.add('open');
+  setTimeout(() => document.getElementById('pro-article-title')?.focus(), 40);
+}
+
+function closeProArticleModal() {
+  if (proArticleSubmitting) return;
+  document.getElementById('pro-article-modal')?.classList.remove('open');
+  editingProArticleId = null;
+}
+
+function handleProArticleModalBackdrop(event) {
+  if (event.target.id === 'pro-article-modal') closeProArticleModal();
+}
+
+async function saveProArticle(event) {
+  event.preventDefault();
+  if (proArticleSubmitting) return;
+
+  const title = document.getElementById('pro-article-title').value.trim();
+  const category = document.getElementById('pro-article-category').value;
+  const author = document.getElementById('pro-article-author').value.trim();
+  const readTime = document.getElementById('pro-article-read-time').value.trim();
+  const snippet = document.getElementById('pro-article-snippet').value.trim();
+  const content = document.getElementById('pro-article-content').value.trim();
+
+  if (!title || !snippet) {
+    showToast('Judul dan ringkasan artikel wajib diisi.');
+    return;
+  }
+
+  const id = editingProArticleId;
+  const endpoint = id !== null ? `/api/pro/articles/${id}` : '/api/pro/articles';
+
+  setProArticleSubmitting(true);
+  try {
+    const data = await apiFetch(endpoint, {
+      method: id !== null ? 'PUT' : 'POST',
+      body: { title, category, author, read_time: readTime, snippet, content }
+    });
+
+    const saved = data?.article;
+    if (saved) {
+      if (id !== null) {
+        const index = proArticles.findIndex(item => item.id === id);
+        if (index !== -1) proArticles[index] = saved;
+      } else {
+        proArticles.unshift(saved);
+      }
+    }
+
+    proArticleSubmitting = false;
+    setProArticleSubmitting(false);
+    closeProArticleModal();
+    renderProArticles();
+    showToast(data?.message || (id !== null ? 'Artikel berhasil diperbarui.' : 'Artikel berhasil dikirim.'));
+  } catch (err) {
+    setProArticleSubmitting(false);
+    showToast(err.message || 'Gagal menyimpan artikel.');
+  }
+}
+
+function deleteProArticle(id) {
+  const article = proArticles.find(item => item.id === id);
+  if (!article) return;
+
+  showConfirm({
+    title: 'Hapus Artikel?',
+    message: `"${article.title}" akan dihapus dari konten edukasi Anda. Tindakan ini tidak dapat dibatalkan.`,
+    confirmLabel: 'Ya, Hapus',
+    danger: true,
+    icon: 'fa-trash',
+    onConfirm: async () => {
+      try {
+        await apiFetch(`/api/pro/articles/${id}`, { method: 'DELETE' });
+        proArticles = proArticles.filter(item => item.id !== id);
+        renderProArticles();
+        showToast('Artikel berhasil dihapus.');
+      } catch (err) {
+        showToast(err.message || 'Gagal menghapus artikel.');
+      }
+    }
+  });
 }
 
 function refreshProConsultationViews() {
@@ -611,15 +786,17 @@ function switchProTab(tab) {
 // --- Init ---
 async function loadProPanel() {
   try {
-    const [profile, availability, consultations] = await Promise.all([
+    const [profile, availability, consultations, articles] = await Promise.all([
       apiFetch('/api/pro/profile'),
       apiFetch('/api/pro/availability'),
-      apiFetch('/api/pro/consultations')
+      apiFetch('/api/pro/consultations'),
+      apiFetch('/api/pro/articles')
     ]);
 
     proProfile = profile;
     proAvailability = Array.isArray(availability?.days) ? availability.days : defaultProAvailability();
     proConsultations = Array.isArray(consultations) ? consultations : [];
+    proArticles = Array.isArray(articles) ? articles : [];
   } catch (err) {
     console.error('Gagal memuat panel tenaga medis:', err);
     showToast(err.message || 'Gagal memuat data panel tenaga medis.');
@@ -630,6 +807,7 @@ async function loadProPanel() {
   renderProIdentity();
   refreshProConsultationViews();
   renderProAvailability();
+  renderProArticles();
   initProProfileForm();
 }
 
@@ -643,12 +821,17 @@ function initTenagaMedis() {
   loadProPanel();
 
   const initialTab = new URLSearchParams(window.location.search).get('tab');
-  if (['dashboard', 'permintaan', 'jadwal', 'profil'].includes(initialTab)) {
+  if (['dashboard', 'permintaan', 'edukasi', 'jadwal', 'profil'].includes(initialTab)) {
     switchProTab(initialTab);
   }
 
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') closeProRequestDetail();
+    if (event.key !== 'Escape') return;
+    if (document.getElementById('pro-article-modal')?.classList.contains('open')) {
+      closeProArticleModal();
+      return;
+    }
+    closeProRequestDetail();
   });
 }
 

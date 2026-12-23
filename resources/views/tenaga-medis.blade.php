@@ -18,8 +18,8 @@
         <i class="fa-solid fa-user-doctor admin-title-icon" aria-hidden="true"></i>
         Panel Tenaga Medis — Postpartum Care
       </h1>
-      <p class="page-subtitle">Kelola permintaan konsultasi, jadwal praktik, dan profil profesional Anda dari satu panel
-        terpusat.</p>
+      <p class="page-subtitle">Kelola permintaan konsultasi, jadwal praktik, konten edukasi, dan profil profesional
+        Anda dari satu panel terpusat.</p>
 
       <div class="pro-identity">
         <span class="admin-status ok" id="pro-verified-badge">
@@ -37,6 +37,10 @@
       <button class="admin-tab" data-tab="permintaan" onclick="switchProTab('permintaan')" role="tab"
         aria-selected="false">
         <i class="fa-solid fa-calendar-check" aria-hidden="true"></i> Permintaan Konsultasi
+      </button>
+      <button class="admin-tab" data-tab="edukasi" onclick="switchProTab('edukasi')" role="tab"
+        aria-selected="false">
+        <i class="fa-solid fa-book-open" aria-hidden="true"></i> Konten Edukasi
       </button>
       <button class="admin-tab" data-tab="jadwal" onclick="switchProTab('jadwal')" role="tab" aria-selected="false">
         <i class="fa-solid fa-clock" aria-hidden="true"></i> Jadwal &amp; Ketersediaan
@@ -103,6 +107,42 @@
               </tr>
             </thead>
             <tbody id="pro-requests-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="admin-tab-view" id="pro-panel-edukasi" data-panel="edukasi">
+      <div class="panel-card">
+        <div class="admin-list-header">
+          <div>
+            <h2 class="panel-title"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Konten Edukasi</h2>
+            <p class="panel-sub">Tulis dan kelola artikel edukasi. Artikel tampil untuk ibu setelah diverifikasi
+              admin.</p>
+          </div>
+          <div class="admin-list-actions">
+            <div class="admin-search">
+              <span class="search-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
+              <input type="text" id="pro-article-search" class="search-input" placeholder="Cari artikel..."
+                oninput="renderProArticles()">
+            </div>
+            <button class="btn btn-primary" onclick="openProArticleForm()">
+              <i class="fa-solid fa-plus" aria-hidden="true"></i> Tulis Artikel
+            </button>
+          </div>
+        </div>
+
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Artikel</th>
+                <th>Kategori</th>
+                <th>Status</th>
+                <th class="admin-th-actions">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="pro-articles-body"></tbody>
           </table>
         </div>
       </div>
@@ -222,6 +262,62 @@
     <h2 class="modal-title" id="pro-request-title">Detail Permintaan</h2>
     <div id="pro-request-body"></div>
     <div class="modal-footer pro-request-actions" id="pro-request-actions"></div>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="pro-article-modal" onclick="handleProArticleModalBackdrop(event)">
+  <div class="modal-content admin-modal pro-article-modal" role="dialog" aria-modal="true" aria-labelledby="pro-article-modal-title">
+    <button class="modal-close" onclick="closeProArticleModal()" aria-label="Tutup">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+    <div class="modal-category" id="pro-article-modal-category">Konten Edukasi</div>
+    <h2 class="modal-title" id="pro-article-modal-title">Tulis Artikel</h2>
+    <form id="pro-article-form" onsubmit="saveProArticle(event)">
+      <div class="admin-form-fields">
+        <div class="form-group">
+          <label class="form-label" for="pro-article-title">Judul Artikel</label>
+          <input type="text" id="pro-article-title" class="form-input" maxlength="200" required
+            placeholder="Contoh: Mengelola Kecemasan Setelah Melahirkan">
+        </div>
+        <div class="profile-edit-grid">
+          <div class="form-group">
+            <label class="form-label" for="pro-article-category">Kategori</label>
+            <select id="pro-article-category" class="form-input">
+              <option value="Mental">Kesehatan Mental</option>
+              <option value="Fisik">Pemulihan Fisik</option>
+              <option value="Laktasi">Menyusui &amp; Bayi</option>
+              <option value="Nutrisi">Perawatan Diri &amp; Nutrisi</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="pro-article-author">Penulis / Peninjau</label>
+            <input type="text" id="pro-article-author" class="form-input" maxlength="120"
+              placeholder="Nama Anda">
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pro-article-read-time">Estimasi Baca</label>
+          <input type="text" id="pro-article-read-time" class="form-input" maxlength="40"
+            placeholder="Contoh: 4 mnt baca">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pro-article-snippet">Ringkasan Artikel</label>
+          <textarea id="pro-article-snippet" class="form-textarea" rows="3" maxlength="1000" required
+            placeholder="Ringkasan singkat artikel..."></textarea>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pro-article-content">Isi Artikel</label>
+          <textarea id="pro-article-content" class="form-textarea" rows="8"
+            placeholder="Tulis isi artikel lengkap. Pisahkan paragraf dengan baris kosong."></textarea>
+        </div>
+      </div>
+      <div class="admin-form-actions">
+        <button type="button" class="btn btn-outline" onclick="closeProArticleModal()">Batal</button>
+        <button type="submit" class="btn btn-primary" id="pro-article-submit">
+          <i class="fa-solid fa-paper-plane" aria-hidden="true"></i> Kirim untuk Verifikasi
+        </button>
+      </div>
+    </form>
   </div>
 </div>
 @endsection

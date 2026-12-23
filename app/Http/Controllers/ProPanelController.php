@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Article;
 use App\Models\Consultation;
 use App\Models\Professional;
 use App\Models\User;
@@ -91,6 +92,118 @@ class ProPanelController extends Controller
             'profile' => $this->profileData($user->fresh(), $professional->fresh()),
             'user' => $user->fresh()->toClientArray(),
         ]);
+    }
+
+    public function articles(Request $request): JsonResponse
+    {
+        $articles = Article::where('user_id', $request->user()->id)
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn (Article $article) => $article->toClientArray())
+            ->values();
+
+        return response()->json($articles);
+    }
+
+    public function storeArticle(Request $request): JsonResponse
+    {
+        $user = $request->user();
+        $data = $this->validateArticle($request);
+        $article = Article::create($this->articleAttributes($data, $user));
+
+        return response()->json([
+            'message' => 'Artikel berhasil dikirim dan menunggu verifikasi admin.',
+            'article' => $article->fresh()->toClientArray(),
+        ], 201);
+    }
+
+    public function updateArticle(Request $request, Article $article): JsonResponse
+    {
+        $user = $request->user();
+        if ($error = $this->articleAccessError($user, $article)) {
+            return $error;
+        }
+
+        $data = $this->validateArticle($request);
+        $article->update($this->articleAttributes($data, $user));
+
+        return response()->json([
+            'message' => 'Artikel berhasil diperbarui dan menunggu verifikasi admin.',
+            'article' => $article->fresh()->toClientArray(),
+        ]);
+    }
+
+    public function destroyArticle(Request $request, Article $article): JsonResponse
+    {
+        $user = $request->user();
+        if ($error = $this->articleAccessError($user, $article)) {
+            return $error;
+        }
+
+        $article->delete();
+
+        return response()->json(['message' => 'Artikel berhasil dihapus.']);
+    }
+
+    private function articleAccessError(User $user, Article $article): ?JsonResponse
+    {
+        if ((int) $article->user_id !== (int) $user->id) {
+            return response()->json([
+                'message' => 'Anda tidak memiliki akses ke artikel ini.',
+            ], 403);
+        }
+
+        return null;
+    }
+
+    private function validateArticle(Request $request): array
+    {
+        return $request->validate([
+            'title' => ['required', 'string', 'max:200'],
+            'category' => ['required', 'in:' . implode(',', array_keys(Article::CATEGORY_LABELS))],
+            'author' => ['nullable', 'string', 'max:120'],
+            'read_time' => ['nullable', 'string', 'max:40'],
+            'snippet' => ['required', 'string', 'max:1000'],
+            'content' => ['nullable', 'string'],
+        ]);
+    }
+
+    private function articleAttributes(array $data, User $user): array
+    {
+        $category = $data['category'];
+        $snippet = trim($data['snippet']);
+
+        return [
+            'user_id' => $user->id,
+            'title' => trim($data['title']),
+            'category' => $category,
+            'cat_label' => Article::CATEGORY_LABELS[$category] ?? $category,
+            'author' => trim((string) ($data['author'] ?? '')) ?: $user->name,
+            'read_time' => trim((string) ($data['read_time'] ?? '')) ?: '3 mnt baca',
+            'snippet' => $snippet,
+            'content' => $this->formatArticleContent((string) ($data['content'] ?? ''), $snippet),
+            'is_validated' => false,
+        ];
+    }
+
+    private function formatArticleContent(string $content, string $snippet): string
+    {
+        $plain = trim(strip_tags($content));
+        if ($plain === '') {
+            return '<p>' . e($snippet) . '</p>';
+        }
+
+        $blocks = preg_split('/\R{2,}/u', $plain) ?: [];
+        $paragraphs = [];
+        foreach ($blocks as $block) {
+            $block = trim($block);
+            if ($block !== '') {
+                $paragraphs[] = '<p>' . nl2br(e($block), false) . '</p>';
+            }
+        }
+
+        return implode('', $paragraphs) ?: '<p>' . e($snippet) . '</p>';
     }
 
     public function availability(Request $request): JsonResponse

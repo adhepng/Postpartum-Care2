@@ -17,8 +17,8 @@
         <i class="fa-solid fa-gear admin-title-icon" aria-hidden="true"></i>
         Admin Panel — Postpartum Care
       </h1>
-      <p class="page-subtitle">Kelola konten edukasi, sesi relaksasi, pengingat lembut, dan direktori profesional dari
-        satu dasbor terpusat.</p>
+      <p class="page-subtitle">Verifikasi konten edukasi, kelola sesi relaksasi, pengingat lembut, direktori
+        profesional, dan data ibu dari satu dasbor terpusat.</p>
     </div>
 
     <div class="admin-tabs" id="admin-tabs" role="tablist">
@@ -28,7 +28,11 @@
       </button>
       <button class="admin-tab" data-tab="edukasi" onclick="switchAdminTab('edukasi')" role="tab"
         aria-selected="false">
-        <i class="fa-solid fa-book-open" aria-hidden="true"></i> Manajemen Edukasi
+        <i class="fa-solid fa-book-open" aria-hidden="true"></i> Verifikasi Edukasi
+      </button>
+      <button class="admin-tab" data-tab="ibu" onclick="switchAdminTab('ibu')" role="tab"
+        aria-selected="false">
+        <i class="fa-solid fa-person-breastfeeding" aria-hidden="true"></i> Data Ibu
       </button>
       <button class="admin-tab" data-tab="relaksasi" onclick="switchAdminTab('relaksasi')" role="tab"
         aria-selected="false">
@@ -91,8 +95,10 @@
       <div class="panel-card">
         <div class="admin-list-header">
           <div>
-            <h2 class="panel-title"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Manajemen Edukasi</h2>
-            <p class="panel-sub">Kelola artikel edukasi, validasi medis, dan kategori konten.</p>
+            <h2 class="panel-title"><i class="fa-solid fa-book-open" aria-hidden="true"></i> Verifikasi Konten
+              Edukasi</h2>
+            <p class="panel-sub">Tinjau artikel yang dikirim tenaga medis, lalu tandai tervalidasi agar tampil untuk
+              ibu.</p>
           </div>
           <div class="admin-list-actions">
             <div class="admin-search">
@@ -100,9 +106,6 @@
               <input type="text" id="admin-article-search" class="search-input" placeholder="Cari artikel..."
                 oninput="renderAdminArticles()">
             </div>
-            <button class="btn btn-primary" onclick="openArticleForm()">
-              <i class="fa-solid fa-plus" aria-hidden="true"></i> Tambah Artikel
-            </button>
           </div>
         </div>
 
@@ -114,10 +117,44 @@
                 <th>Kategori</th>
                 <th>Penulis</th>
                 <th>Status</th>
-                <th class="admin-th-actions">Aksi</th>
+                <th class="admin-th-actions">Verifikasi</th>
               </tr>
             </thead>
             <tbody id="admin-articles-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="admin-tab-view" id="admin-panel-ibu" data-panel="ibu">
+      <div class="panel-card">
+        <div class="admin-list-header">
+          <div>
+            <h2 class="panel-title"><i class="fa-solid fa-person-breastfeeding" aria-hidden="true"></i> Data Ibu</h2>
+            <p class="panel-sub">Perbarui identitas, kontak, tanggal persalinan, dan fase nifas akun ibu.</p>
+          </div>
+          <div class="admin-list-actions">
+            <div class="admin-search">
+              <span class="search-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
+              <input type="text" id="admin-mother-search" class="search-input" placeholder="Cari ibu..."
+                oninput="renderAdminMothers()">
+            </div>
+          </div>
+        </div>
+
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Ibu</th>
+                <th>Kontak</th>
+                <th>Tanggal Lahir</th>
+                <th>Tanggal Persalinan</th>
+                <th>Hari Nifas</th>
+                <th class="admin-th-actions">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="admin-mothers-body"></tbody>
           </table>
         </div>
       </div>
@@ -198,6 +235,26 @@
         <button type="submit" class="btn btn-primary" id="admin-modal-submit">Simpan</button>
       </div>
     </form>
+  </div>
+</div>
+
+<div class="modal-backdrop" id="admin-article-preview-modal" onclick="handleAdminArticlePreviewBackdrop(event)">
+  <div class="modal-content admin-modal" role="dialog" aria-modal="true" aria-labelledby="admin-article-preview-title">
+    <button class="modal-close" onclick="closeAdminArticlePreview()" aria-label="Tutup">
+      <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+    </button>
+    <div class="modal-category" id="admin-article-preview-category">Konten Edukasi</div>
+    <h2 class="modal-title" id="admin-article-preview-title">Detail Artikel</h2>
+    <p class="modal-author" id="admin-article-preview-meta"></p>
+    <p class="panel-sub" id="admin-article-preview-snippet"></p>
+    <div class="modal-body" id="admin-article-preview-content"></div>
+    <div class="admin-form-actions">
+      <button type="button" class="btn btn-outline" onclick="closeAdminArticlePreview()">Tutup</button>
+      <button type="button" class="btn btn-primary" id="admin-article-preview-validate"
+        onclick="toggleArticleValidationFromPreview()">
+        <i class="fa-solid fa-check" aria-hidden="true"></i> Validasi Artikel
+      </button>
+    </div>
   </div>
 </div>
 @endsection

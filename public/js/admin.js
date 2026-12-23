@@ -4,13 +4,6 @@
 // and professional directory.
 // ============================================================
 
-const ARTICLE_CATEGORIES = [
-  { value: 'Mental', label: 'Kesehatan Mental' },
-  { value: 'Fisik', label: 'Pemulihan Fisik' },
-  { value: 'Laktasi', label: 'Menyusui & Bayi' },
-  { value: 'Nutrisi', label: 'Perawatan Diri & Nutrisi' }
-];
-
 let adminData = {
   overview: {
     mothers: 0,
@@ -20,6 +13,7 @@ let adminData = {
     moodDistribution: []
   },
   articles: [],
+  mothers: [],
   sessions: [],
   reminders: [],
   professionals: []
@@ -27,6 +21,7 @@ let adminData = {
 
 let adminFormContext = null;
 let adminSubmitting = false;
+let activeAdminArticleId = null;
 
 // --- Helpers ---
 function escapeAdminHtml(value) {
@@ -45,9 +40,10 @@ function readAdminCheckbox(name) {
 
 // --- Data Loading ---
 async function loadAdminData() {
-  const [overview, articles, sessions, reminders, professionals] = await Promise.all([
+  const [overview, articles, mothers, sessions, reminders, professionals] = await Promise.all([
     apiFetch('/api/admin/overview'),
     apiFetch('/api/admin/articles'),
+    apiFetch('/api/admin/mothers'),
     apiFetch('/api/admin/sessions'),
     apiFetch('/api/admin/reminders'),
     apiFetch('/api/admin/professionals')
@@ -61,6 +57,7 @@ async function loadAdminData() {
     moodDistribution: Array.isArray(overview?.moodDistribution) ? overview.moodDistribution : []
   };
   adminData.articles = Array.isArray(articles) ? articles : [];
+  adminData.mothers = Array.isArray(mothers) ? mothers : [];
   adminData.sessions = Array.isArray(sessions) ? sessions : [];
   adminData.reminders = Array.isArray(reminders) ? reminders : [];
   adminData.professionals = Array.isArray(professionals) ? professionals : [];
@@ -164,14 +161,62 @@ function renderAdminArticles() {
         </td>
         <td>
           <div class="admin-actions">
+            <button type="button" class="admin-icon-btn" title="Lihat artikel" onclick="openAdminArticlePreview(${article.id})">
+              <i class="fa-solid fa-eye" aria-hidden="true"></i>
+            </button>
             <button type="button" class="admin-icon-btn ${validated ? 'is-active' : ''}" title="${validated ? 'Batalkan validasi' : 'Validasi artikel'}" onclick="toggleArticleValidation(${article.id})">
               <i class="fa-solid fa-check" aria-hidden="true"></i>
             </button>
-            <button type="button" class="admin-icon-btn" title="Edit artikel" onclick="openArticleForm(${article.id})">
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
+}
+
+function formatAdminDate(value) {
+  if (!value) return '-';
+  const date = new Date(`${String(value).slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return value;
+  return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+// --- Rendering: Data Ibu ---
+function renderAdminMothers() {
+  const body = document.getElementById('admin-mothers-body');
+  if (!body) return;
+
+  const query = (document.getElementById('admin-mother-search')?.value || '').toLowerCase().trim();
+  const filtered = adminData.mothers.filter(mother => {
+    if (!query) return true;
+    return `${mother.name} ${mother.email} ${mother.phone}`
+      .toLowerCase()
+      .includes(query);
+  });
+
+  if (filtered.length === 0) {
+    body.innerHTML = `<tr><td colspan="6" class="admin-empty">Belum ada data ibu yang cocok.</td></tr>`;
+    return;
+  }
+
+  body.innerHTML = filtered.map(mother => {
+    const hasPhase = mother.phaseDay !== null && mother.phaseDay !== undefined && mother.phaseDay !== '';
+    return `
+      <tr>
+        <td>
+          <span class="admin-cell-title">${escapeAdminHtml(mother.name)}</span>
+          <span class="admin-cell-sub">${escapeAdminHtml(mother.email)}</span>
+        </td>
+        <td>
+          ${escapeAdminHtml(mother.phone || '-')}
+          <span class="admin-cell-sub">${escapeAdminHtml(mother.bio || 'Akun Ibu')}</span>
+        </td>
+        <td>${escapeAdminHtml(formatAdminDate(mother.birthDate))}</td>
+        <td>${escapeAdminHtml(formatAdminDate(mother.deliveryDate))}</td>
+        <td>${hasPhase ? `${Number(mother.phaseDay)} hari` : '-'}</td>
+        <td>
+          <div class="admin-actions">
+            <button type="button" class="admin-icon-btn" title="Edit data ibu" onclick="openMotherForm(${mother.id})">
               <i class="fa-solid fa-pen" aria-hidden="true"></i>
-            </button>
-            <button type="button" class="admin-icon-btn danger" title="Hapus artikel" onclick="deleteAdminRecord('article', ${article.id})">
-              <i class="fa-solid fa-trash" aria-hidden="true"></i>
             </button>
           </div>
         </td>
@@ -282,6 +327,7 @@ function renderAdminAll() {
   renderAdminStats();
   renderAdminMood();
   renderAdminArticles();
+  renderAdminMothers();
   renderAdminSessions();
   renderAdminReminders();
   renderAdminProfessionals();
@@ -377,24 +423,24 @@ function handleAdminModalBackdrop(event) {
 }
 
 // --- Open Forms ---
-function openArticleForm(id) {
-  const article = (id !== undefined && id !== null)
-    ? adminData.articles.find(item => item.id === id)
-    : null;
+function openMotherForm(id) {
+  const mother = adminData.mothers.find(item => item.id === id);
+  if (!mother) return;
 
   openAdminModal({
-    type: 'article',
-    id: article ? article.id : null,
-    category: 'Manajemen Edukasi',
-    title: article ? 'Edit Artikel' : 'Tambah Artikel',
-    submitLabel: article ? 'Simpan Perubahan' : 'Tambah Artikel',
+    type: 'mother',
+    id: mother.id,
+    category: 'Data Ibu',
+    title: 'Edit Data Ibu',
+    submitLabel: 'Simpan Perubahan',
     fields: [
-      { name: 'title', label: 'Judul Artikel', required: true, value: article?.title || '' },
-      { name: 'category', label: 'Kategori', type: 'select', value: article?.category || 'Mental', options: ARTICLE_CATEGORIES },
-      { name: 'author', label: 'Penulis / Peninjau', required: true, value: article?.author || '' },
-      { name: 'readTime', label: 'Estimasi Baca', value: article?.readTime || '3 mnt baca', placeholder: 'Contoh: 4 mnt baca' },
-      { name: 'snippet', label: 'Ringkasan Artikel', type: 'textarea', required: true, value: article?.snippet || '', placeholder: 'Ringkasan singkat artikel...' },
-      { name: 'status', label: 'Tandai sebagai artikel tervalidasi', type: 'checkbox', value: article ? article.status === 'Tervalidasi' : true }
+      { name: 'name', label: 'Nama Lengkap', required: true, value: mother.name || '' },
+      { name: 'email', label: 'Email', type: 'email', required: true, value: mother.email || '' },
+      { name: 'phone', label: 'No. Telepon', value: mother.phone || '', placeholder: '08xxxxxxxxxx' },
+      { name: 'birth_date', label: 'Tanggal Lahir', type: 'date', value: mother.birthDate || '' },
+      { name: 'delivery_date', label: 'Tanggal Persalinan', type: 'date', value: mother.deliveryDate || '' },
+      { name: 'phase_day', label: 'Hari Nifas / Fase', type: 'number', min: 0, max: 365, value: mother.phaseDay ?? '' },
+      { name: 'bio', label: 'Bio Singkat', type: 'textarea', value: mother.bio || '', placeholder: 'Catatan singkat tentang ibu...' }
     ]
   });
 }
@@ -482,23 +528,32 @@ async function submitAdminForm(event) {
   let successMessage = 'Data berhasil disimpan.';
   let collection = '';
 
-  if (type === 'article') {
-    const title = readAdminField('title');
-    const author = readAdminField('author');
-    const snippet = readAdminField('snippet');
-    const category = readAdminField('category') || 'Mental';
-    const readTime = readAdminField('readTime') || '3 mnt baca';
-    const status = readAdminCheckbox('status') ? 'Tervalidasi' : 'Draf';
+  if (type === 'mother') {
+    const name = readAdminField('name');
+    const email = readAdminField('email');
+    const phone = readAdminField('phone');
+    const birthDate = readAdminField('birth_date');
+    const deliveryDate = readAdminField('delivery_date');
+    const phaseDay = readAdminField('phase_day');
+    const bio = readAdminField('bio');
 
-    if (!title || !author || !snippet) {
-      showToast('Judul, penulis, dan ringkasan artikel wajib diisi.');
+    if (!name || !email) {
+      showToast('Nama dan email ibu wajib diisi.');
       return;
     }
 
-    endpoint = id !== null ? `/api/admin/articles/${id}` : '/api/admin/articles';
-    payload = { title, category, author, read_time: readTime, snippet, status };
-    successMessage = id !== null ? 'Artikel berhasil diperbarui.' : 'Artikel baru berhasil ditambahkan.';
-    collection = 'articles';
+    endpoint = `/api/admin/mothers/${id}`;
+    payload = {
+      name,
+      email,
+      phone: phone || null,
+      birth_date: birthDate || null,
+      delivery_date: deliveryDate || null,
+      phase_day: phaseDay === '' ? null : Number(phaseDay),
+      bio: bio || null
+    };
+    successMessage = 'Data ibu berhasil diperbarui.';
+    collection = 'mothers';
   } else if (type === 'session') {
     const title = readAdminField('title');
     const desc = readAdminField('desc');
@@ -560,13 +615,12 @@ async function submitAdminForm(event) {
   setAdminSubmitting(true);
 
   try {
-    const saved = await apiFetch(endpoint, { method: id !== null ? 'PUT' : 'POST', body: payload });
+    const result = await apiFetch(endpoint, { method: id !== null ? 'PUT' : 'POST', body: payload });
+    const saved = type === 'mother' ? result?.user : result;
 
     if (id !== null) {
       const index = adminData[collection].findIndex(item => item.id === id);
-      if (index !== -1) adminData[collection][index] = saved;
-    } else if (collection === 'articles') {
-      adminData.articles.unshift(saved);
+      if (index !== -1 && saved) adminData[collection][index] = saved;
     } else {
       adminData[collection].push(saved);
     }
@@ -576,7 +630,7 @@ async function submitAdminForm(event) {
     closeAdminModal();
     renderAdminAll();
     refreshAdminOverview();
-    showToast(successMessage);
+    showToast(type === 'mother' ? (result?.message || successMessage) : successMessage);
   } catch (err) {
     setAdminSubmitting(false);
     showToast(err.message || 'Gagal menyimpan data.');
@@ -585,7 +639,6 @@ async function submitAdminForm(event) {
 
 function deleteAdminRecord(type, id) {
   const config = {
-    article: { collection: 'articles', endpoint: 'articles', label: 'artikel', nameKey: 'title' },
     session: { collection: 'sessions', endpoint: 'sessions', label: 'sesi relaksasi', nameKey: 'title' },
     reminder: { collection: 'reminders', endpoint: 'reminders', label: 'pengingat', nameKey: 'title' },
     professional: { collection: 'professionals', endpoint: 'professionals', label: 'mitra profesional', nameKey: 'name' }
@@ -619,6 +672,52 @@ function deleteAdminRecord(type, id) {
   });
 }
 
+// --- Article Preview & Validation ---
+function openAdminArticlePreview(id) {
+  activeAdminArticleId = id;
+  renderAdminArticlePreview();
+  document.getElementById('admin-article-preview-modal')?.classList.add('open');
+}
+
+function closeAdminArticlePreview() {
+  document.getElementById('admin-article-preview-modal')?.classList.remove('open');
+  activeAdminArticleId = null;
+}
+
+function handleAdminArticlePreviewBackdrop(event) {
+  if (event.target.id === 'admin-article-preview-modal') closeAdminArticlePreview();
+}
+
+function renderAdminArticlePreview() {
+  if (activeAdminArticleId === null) return;
+
+  const article = adminData.articles.find(item => item.id === activeAdminArticleId);
+  if (!article) {
+    closeAdminArticlePreview();
+    return;
+  }
+
+  const validated = article.status === 'Tervalidasi';
+  document.getElementById('admin-article-preview-category').innerText = article.catLabel || article.category || 'Edukasi';
+  document.getElementById('admin-article-preview-title').innerText = article.title || '';
+  document.getElementById('admin-article-preview-meta').innerText =
+    `Oleh: ${article.author || '-'} - ${article.readTime || '3 mnt baca'} - ${formatAdminDate(article.createdAt)}`;
+  document.getElementById('admin-article-preview-snippet').innerText = article.snippet || '';
+  document.getElementById('admin-article-preview-content').innerHTML =
+    article.content || `<p>${escapeAdminHtml(article.snippet || '')}</p>`;
+
+  const button = document.getElementById('admin-article-preview-validate');
+  if (button) {
+    button.className = validated ? 'btn btn-outline' : 'btn btn-primary';
+    button.innerHTML = `<i class="fa-solid ${validated ? 'fa-rotate-left' : 'fa-check'}" aria-hidden="true"></i> ${validated ? 'Batalkan Validasi' : 'Validasi Artikel'}`;
+  }
+}
+
+function toggleArticleValidationFromPreview() {
+  if (activeAdminArticleId === null) return;
+  toggleArticleValidation(activeAdminArticleId);
+}
+
 async function toggleArticleValidation(id) {
   try {
     const data = await apiFetch(`/api/admin/articles/${id}/validate`, { method: 'PATCH' });
@@ -628,6 +727,7 @@ async function toggleArticleValidation(id) {
     }
     renderAdminAll();
     refreshAdminOverview();
+    if (activeAdminArticleId === id) renderAdminArticlePreview();
     showToast(data?.message || 'Validasi artikel diperbarui.');
   } catch (err) {
     showToast(err.message || 'Gagal memperbarui validasi artikel.');
@@ -677,7 +777,7 @@ async function initAdmin() {
   }
 
   const initialTab = new URLSearchParams(window.location.search).get('tab');
-  if (['dashboard', 'edukasi', 'relaksasi', 'direktori'].includes(initialTab)) {
+  if (['dashboard', 'edukasi', 'ibu', 'relaksasi', 'direktori'].includes(initialTab)) {
     switchAdminTab(initialTab);
   }
 
@@ -692,7 +792,12 @@ async function initAdmin() {
   }
 
   document.addEventListener('keydown', event => {
-    if (event.key === 'Escape') closeAdminModal();
+    if (event.key !== 'Escape') return;
+    if (document.getElementById('admin-article-preview-modal')?.classList.contains('open')) {
+      closeAdminArticlePreview();
+      return;
+    }
+    closeAdminModal();
   });
 }
 

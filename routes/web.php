@@ -95,6 +95,11 @@ Route::prefix('api')->group(function () use ($legacyPages) {
         Route::put('/availability', [ProPanelController::class, 'updateAvailability']);
         Route::get('/consultations', [ProPanelController::class, 'consultations']);
         Route::patch('/consultations/{consultation}/status', [ProPanelController::class, 'updateConsultationStatus']);
+
+        Route::get('/articles', [ProPanelController::class, 'articles']);
+        Route::post('/articles', [ProPanelController::class, 'storeArticle']);
+        Route::put('/articles/{article}', [ProPanelController::class, 'updateArticle']);
+        Route::delete('/articles/{article}', [ProPanelController::class, 'destroyArticle']);
     });
 
     // Panel Admin
@@ -102,10 +107,10 @@ Route::prefix('api')->group(function () use ($legacyPages) {
         Route::get('/overview', [AdminController::class, 'overview']);
 
         Route::get('/articles', [AdminController::class, 'articles']);
-        Route::post('/articles', [AdminController::class, 'storeArticle']);
-        Route::put('/articles/{article}', [AdminController::class, 'updateArticle']);
-        Route::delete('/articles/{article}', [AdminController::class, 'destroyArticle']);
         Route::patch('/articles/{article}/validate', [AdminController::class, 'toggleArticleValidation']);
+
+        Route::get('/mothers', [AdminController::class, 'mothers']);
+        Route::put('/mothers/{user}', [AdminController::class, 'updateMother']);
 
         Route::get('/sessions', [AdminController::class, 'sessions']);
         Route::post('/sessions', [AdminController::class, 'storeSession']);

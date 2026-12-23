@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class Article extends Model
 {
@@ -14,6 +15,7 @@ class Article extends Model
     ];
 
     protected $fillable = [
+        'user_id',
         'title',
         'category',
         'cat_label',
@@ -29,6 +31,11 @@ class Article extends Model
         return [
             'is_validated' => 'boolean',
         ];
+    }
+
+    public function user(): BelongsTo
+    {
+        return $this->belongsTo(User::class);
     }
 
     public function toClientArray(): array

@@ -217,6 +217,11 @@
   color: var(--color-raspberry-rose);
 }
 
+/* ===== Modal Artikel Edukasi ===== */
+.pro-article-modal {
+  max-width: 720px;
+}
+
 /* ===== Profil Tenaga Medis ===== */
 .pro-profile-card .admin-list-header {
   align-items: center;
