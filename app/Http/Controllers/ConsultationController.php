@@ -60,8 +60,8 @@ class ConsultationController extends Controller
             'payment_method' => $data['payment_method'] ?? 'Transfer Bank BCA',
             'payment_detail' => $data['payment_detail'] ?? null,
             'payment_amount' => $feeAmount,
-            'payment_status' => 'Dibayar',
-            'paid_at' => now(),
+            'payment_status' => 'Menunggu Verifikasi',
+            'paid_at' => null,
         ]);
 
         return response()->json($consultation->fresh()->toClientArray(), 201);

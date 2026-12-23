@@ -17,8 +17,8 @@
         <i class="fa-solid fa-gear admin-title-icon" aria-hidden="true"></i>
         Admin Panel — Postpartum Care
       </h1>
-      <p class="page-subtitle">Verifikasi konten edukasi, kelola sesi relaksasi, pengingat lembut, direktori
-        profesional, dan data ibu dari satu dasbor terpusat.</p>
+      <p class="page-subtitle">Verifikasi konten edukasi dan pembayaran, kelola sesi relaksasi, pengingat lembut,
+        direktori profesional, dan data ibu dari satu dasbor terpusat.</p>
     </div>
 
     <div class="admin-tabs" id="admin-tabs" role="tablist">
@@ -33,6 +33,10 @@
       <button class="admin-tab" data-tab="ibu" onclick="switchAdminTab('ibu')" role="tab"
         aria-selected="false">
         <i class="fa-solid fa-person-breastfeeding" aria-hidden="true"></i> Data Ibu
+      </button>
+      <button class="admin-tab" data-tab="pembayaran" onclick="switchAdminTab('pembayaran')" role="tab"
+        aria-selected="false">
+        <i class="fa-solid fa-money-check-dollar" aria-hidden="true"></i> Verifikasi Pembayaran
       </button>
       <button class="admin-tab" data-tab="relaksasi" onclick="switchAdminTab('relaksasi')" role="tab"
         aria-selected="false">
@@ -155,6 +159,41 @@
               </tr>
             </thead>
             <tbody id="admin-mothers-body"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <div class="admin-tab-view" id="admin-panel-pembayaran" data-panel="pembayaran">
+      <div class="panel-card">
+        <div class="admin-list-header">
+          <div>
+            <h2 class="panel-title"><i class="fa-solid fa-money-check-dollar" aria-hidden="true"></i> Verifikasi
+              Pembayaran</h2>
+            <p class="panel-sub">Tinjau pembayaran sesi konsultasi dari ibu, lalu tandai terverifikasi.</p>
+          </div>
+          <div class="admin-list-actions">
+            <div class="admin-search">
+              <span class="search-icon"><i class="fa-solid fa-magnifying-glass" aria-hidden="true"></i></span>
+              <input type="text" id="admin-payment-search" class="search-input" placeholder="Cari pembayaran..."
+                oninput="renderAdminPayments()">
+            </div>
+          </div>
+        </div>
+
+        <div class="admin-table-wrap">
+          <table class="admin-table">
+            <thead>
+              <tr>
+                <th>Order &amp; Ibu</th>
+                <th>Profesional</th>
+                <th>Metode Pembayaran</th>
+                <th>Nominal</th>
+                <th>Status</th>
+                <th class="admin-th-actions">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="admin-payments-body"></tbody>
           </table>
         </div>
       </div>

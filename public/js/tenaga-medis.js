@@ -40,6 +40,12 @@ function proStatusClass(status) {
   }[status] || 'draft';
 }
 
+function proPaymentLabel(status) {
+  if (status === 'Dibayar') return 'Lunas';
+  if (status === 'Menunggu Verifikasi') return 'Menunggu Verifikasi';
+  return 'Belum Bayar';
+}
+
 function sortByCreatedDesc(items) {
   return items.slice().sort((a, b) => {
     const aTime = new Date(a.createdAt || 0).getTime();
@@ -223,7 +229,7 @@ function renderProRequests() {
           <span class="admin-status ${proStatusClass(item.status)}">${escapeHtml(item.status)}</span>
           <span class="payment-status-chip ${item.paymentStatus === 'Dibayar' ? 'paid' : 'unpaid'}">
             <i class="fa-solid ${item.paymentStatus === 'Dibayar' ? 'fa-circle-check' : 'fa-hourglass-half'}" aria-hidden="true"></i>
-            ${item.paymentStatus === 'Dibayar' ? 'Lunas' : 'Belum Bayar'}
+            ${escapeHtml(proPaymentLabel(item.paymentStatus))}
           </span>
         </td>
         <td><div class="admin-actions">${actions.join('')}</div></td>
@@ -469,7 +475,7 @@ function openProRequestDetail(id) {
         <strong>
           <span class="admin-status ${item.paymentStatus === 'Dibayar' ? 'ok' : 'draft'}">
             <i class="fa-solid ${item.paymentStatus === 'Dibayar' ? 'fa-circle-check' : 'fa-hourglass-half'}" aria-hidden="true"></i>
-            ${item.paymentStatus === 'Dibayar' ? 'Lunas' : 'Belum Dibayar'}
+            ${escapeHtml(proPaymentLabel(item.paymentStatus))}
           </span>
         </strong>
       </div>

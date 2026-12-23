@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Article;
+use App\Models\Consultation;
 use App\Models\Mood;
 use App\Models\Professional;
 use App\Models\RelaxationSession;
@@ -120,6 +121,44 @@ class AdminController extends Controller
         return response()->json([
             'message' => 'Data ibu berhasil diperbarui.',
             'user' => $user->fresh()->toClientArray(),
+        ]);
+    }
+
+    // ------------------------------------------------------------
+    // Payment verification
+    // ------------------------------------------------------------
+    public function payments(): JsonResponse
+    {
+        $payments = Consultation::with('user')
+            ->orderByRaw("CASE WHEN payment_status = 'Dibayar' THEN 1 ELSE 0 END")
+            ->orderByDesc('created_at')
+            ->orderByDesc('id')
+            ->get()
+            ->map(fn (Consultation $consultation) => $consultation->toClientArray())
+            ->values();
+
+        return response()->json($payments);
+    }
+
+    public function togglePaymentVerification(Consultation $consultation): JsonResponse
+    {
+        $verified = $consultation->payment_status === 'Dibayar';
+
+        if ($verified) {
+            $consultation->payment_status = 'Menunggu Verifikasi';
+            $consultation->paid_at = null;
+        } else {
+            $consultation->payment_status = 'Dibayar';
+            $consultation->paid_at = now();
+        }
+
+        $consultation->save();
+
+        return response()->json([
+            'message' => $verified
+                ? 'Verifikasi pembayaran dibatalkan.'
+                : 'Pembayaran berhasil diverifikasi.',
+            'payment' => $consultation->fresh()->load('user')->toClientArray(),
         ]);
     }
 

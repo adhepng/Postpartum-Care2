@@ -14,6 +14,7 @@ let adminData = {
   },
   articles: [],
   mothers: [],
+  payments: [],
   sessions: [],
   reminders: [],
   professionals: []
@@ -40,10 +41,11 @@ function readAdminCheckbox(name) {
 
 // --- Data Loading ---
 async function loadAdminData() {
-  const [overview, articles, mothers, sessions, reminders, professionals] = await Promise.all([
+  const [overview, articles, mothers, payments, sessions, reminders, professionals] = await Promise.all([
     apiFetch('/api/admin/overview'),
     apiFetch('/api/admin/articles'),
     apiFetch('/api/admin/mothers'),
+    apiFetch('/api/admin/payments'),
     apiFetch('/api/admin/sessions'),
     apiFetch('/api/admin/reminders'),
     apiFetch('/api/admin/professionals')
@@ -58,6 +60,7 @@ async function loadAdminData() {
   };
   adminData.articles = Array.isArray(articles) ? articles : [];
   adminData.mothers = Array.isArray(mothers) ? mothers : [];
+  adminData.payments = Array.isArray(payments) ? payments : [];
   adminData.sessions = Array.isArray(sessions) ? sessions : [];
   adminData.reminders = Array.isArray(reminders) ? reminders : [];
   adminData.professionals = Array.isArray(professionals) ? professionals : [];
@@ -178,6 +181,67 @@ function formatAdminDate(value) {
   const date = new Date(`${String(value).slice(0, 10)}T00:00:00`);
   if (Number.isNaN(date.getTime())) return value;
   return date.toLocaleDateString('id-ID', { day: 'numeric', month: 'short', year: 'numeric' });
+}
+
+function formatAdminRupiah(value) {
+  if (value === null || value === undefined || value === '') return '-';
+  const amount = Number(value);
+  if (Number.isNaN(amount)) return '-';
+  return 'Rp ' + amount.toLocaleString('id-ID');
+}
+
+// --- Rendering: Verifikasi Pembayaran ---
+function renderAdminPayments() {
+  const body = document.getElementById('admin-payments-body');
+  if (!body) return;
+
+  const query = (document.getElementById('admin-payment-search')?.value || '').toLowerCase().trim();
+  const filtered = adminData.payments.filter(payment => {
+    if (!query) return true;
+    return `${payment.orderId} ${payment.ibuName} ${payment.ibuEmail} ${payment.proName} ${payment.proSpec} ${payment.paymentMethod} ${payment.paymentDetail} ${payment.paymentStatus}`
+      .toLowerCase()
+      .includes(query);
+  });
+
+  if (filtered.length === 0) {
+    body.innerHTML = `<tr><td colspan="6" class="admin-empty">Belum ada data pembayaran yang cocok.</td></tr>`;
+    return;
+  }
+
+  body.innerHTML = filtered.map(payment => {
+    const verified = payment.paymentStatus === 'Dibayar';
+    const paidAt = payment.paidAt ? formatAdminDate(payment.paidAt) : '';
+    return `
+      <tr>
+        <td>
+          <span class="admin-cell-title">${escapeAdminHtml(payment.orderId || '-')}</span>
+          <span class="admin-cell-sub">${escapeAdminHtml(payment.ibuName)}${payment.ibuEmail ? ` - ${escapeAdminHtml(payment.ibuEmail)}` : ''}</span>
+        </td>
+        <td>
+          <span class="admin-cell-title">${escapeAdminHtml(payment.proName || '-')}</span>
+          <span class="admin-cell-sub">${escapeAdminHtml(payment.proSpec || 'Tenaga Profesional Perinatal')}</span>
+        </td>
+        <td>
+          ${escapeAdminHtml(payment.paymentMethod || 'Belum tercatat')}
+          <span class="admin-cell-sub">${escapeAdminHtml(payment.paymentDetail || 'Tanpa detail')}</span>
+        </td>
+        <td>${escapeAdminHtml(formatAdminRupiah(payment.paymentAmount))}</td>
+        <td>
+          <span class="admin-status ${verified ? 'ok' : 'draft'}">
+            <i class="fa-solid ${verified ? 'fa-circle-check' : 'fa-hourglass-half'}" aria-hidden="true"></i>
+            ${verified ? 'Terverifikasi' : 'Menunggu Verifikasi'}
+          </span>
+          <span class="admin-cell-sub">${verified ? `Diverifikasi${paidAt ? ` ${paidAt}` : ''}` : 'Perlu ditinjau admin'}</span>
+        </td>
+        <td>
+          <div class="admin-actions">
+            <button type="button" class="admin-icon-btn ${verified ? 'is-active' : ''}" title="${verified ? 'Batalkan verifikasi' : 'Verifikasi pembayaran'}" onclick="togglePaymentVerification(${payment.id})">
+              <i class="fa-solid fa-check" aria-hidden="true"></i>
+            </button>
+          </div>
+        </td>
+      </tr>`;
+  }).join('');
 }
 
 // --- Rendering: Data Ibu ---
@@ -328,6 +392,7 @@ function renderAdminAll() {
   renderAdminMood();
   renderAdminArticles();
   renderAdminMothers();
+  renderAdminPayments();
   renderAdminSessions();
   renderAdminReminders();
   renderAdminProfessionals();
@@ -754,6 +819,20 @@ async function toggleReminder(id, checked) {
   }
 }
 
+async function togglePaymentVerification(id) {
+  try {
+    const data = await apiFetch(`/api/admin/payments/${id}/verify`, { method: 'PATCH' });
+    const index = adminData.payments.findIndex(item => item.id === id);
+    if (index !== -1 && data?.payment) {
+      adminData.payments[index] = data.payment;
+    }
+    renderAdminPayments();
+    showToast(data?.message || 'Status verifikasi pembayaran diperbarui.');
+  } catch (err) {
+    showToast(err.message || 'Gagal memperbarui verifikasi pembayaran.');
+  }
+}
+
 async function toggleProfessionalVerification(id) {
   try {
     const data = await apiFetch(`/api/admin/professionals/${id}/verify`, { method: 'PATCH' });
@@ -777,7 +856,7 @@ async function initAdmin() {
   }
 
   const initialTab = new URLSearchParams(window.location.search).get('tab');
-  if (['dashboard', 'edukasi', 'ibu', 'relaksasi', 'direktori'].includes(initialTab)) {
+  if (['dashboard', 'edukasi', 'ibu', 'pembayaran', 'relaksasi', 'direktori'].includes(initialTab)) {
     switchAdminTab(initialTab);
   }
 

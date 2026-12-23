@@ -552,7 +552,7 @@ async function confirmPayment() {
     renderBookingStatusCard(booking);
     renderPaymentSuccess(booking);
     clearPaymentFields();
-    showToast('Pembayaran berhasil! Permintaan sesi terkirim.');
+    showToast('Pembayaran terkirim dan menunggu verifikasi admin.');
   } catch (err) {
     paymentProcessing = false;
     if (button) {
@@ -570,9 +570,9 @@ function renderPaymentSuccess(booking) {
   body.innerHTML = `
     <div class="payment-success">
       <span class="payment-success-icon"><i class="fa-solid fa-check" aria-hidden="true"></i></span>
-      <h2 class="modal-title" id="payment-modal-title">Pembayaran Berhasil</h2>
-      <p>Permintaan sesi konsultasimu sudah terkirim. Tenaga profesional akan mengonfirmasi jadwal dalam waktu
-        maksimal 2 jam.</p>
+      <h2 class="modal-title" id="payment-modal-title">Pembayaran Terkirim</h2>
+      <p>Permintaan sesi konsultasimu sudah terkirim dan pembayaran sedang menunggu verifikasi admin. Tenaga
+        profesional akan mengonfirmasi jadwal setelah pembayaran terverifikasi.</p>
       <div class="payment-success-summary">
         <div><span>ID Pesanan</span><strong>${escapeBantuanHtml(booking.orderId)}</strong></div>
         <div><span>Metode</span><strong>${escapeBantuanHtml(booking.paymentMethod)}</strong></div>
@@ -663,11 +663,13 @@ function renderBookingStatusCard(booking) {
 
   const meta = statusMeta(booking.status);
   const paid = booking.paymentStatus === 'Dibayar';
+  const pendingVerification = booking.paymentStatus === 'Menunggu Verifikasi';
+  const paymentLabel = paid ? 'Lunas' : pendingVerification ? 'Menunggu Verifikasi' : 'Belum Dibayar';
   const paymentRow = booking.paymentMethod
     ? `<div class="status-payment-row">
         <span class="status-badge ${paid ? 'paid' : 'unpaid'}">
           <i class="fa-solid ${paid ? 'fa-circle-check' : 'fa-hourglass-half'}" aria-hidden="true"></i>
-          ${paid ? 'Lunas' : 'Belum Dibayar'}
+          ${paymentLabel}
         </span>
         <span class="status-payment-meta">${escapeBantuanHtml(booking.paymentMethod)} • ${formatRupiahAmount(booking.paymentAmount)}</span>
       </div>`

@@ -112,6 +112,9 @@ Route::prefix('api')->group(function () use ($legacyPages) {
         Route::get('/mothers', [AdminController::class, 'mothers']);
         Route::put('/mothers/{user}', [AdminController::class, 'updateMother']);
 
+        Route::get('/payments', [AdminController::class, 'payments']);
+        Route::patch('/payments/{consultation}/verify', [AdminController::class, 'togglePaymentVerification']);
+
         Route::get('/sessions', [AdminController::class, 'sessions']);
         Route::post('/sessions', [AdminController::class, 'storeSession']);
         Route::put('/sessions/{session}', [AdminController::class, 'updateSession']);
